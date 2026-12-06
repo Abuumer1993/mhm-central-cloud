@@ -26,9 +26,9 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip app code
+      - name: Unzip app code and apply brand
         shell: bash
-        run: unzip -q -o mhm-central-cloud.zip
+        run: unzip -q -o mhm-central-cloud.zip && node scripts/apply-brand.js
       - name: Download Urdu font
         run: mkdir -p www/fonts && (curl -fsSL -o www/fonts/NotoNastaliqUrdu.ttf "$FONT_URL" || rm -f www/fonts/NotoNastaliqUrdu.ttf)
       - uses: actions/configure-pages@v5
@@ -45,9 +45,9 @@ jobs:
       ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip app code
+      - name: Unzip app code and apply brand
         shell: bash
-        run: unzip -q -o mhm-central-cloud.zip
+        run: unzip -q -o mhm-central-cloud.zip && node scripts/apply-brand.js
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -61,27 +61,28 @@ jobs:
       - run: npx cap add android
       - name: App icon
         continue-on-error: true
-        run: npx --yes @capacitor/assets@3 generate --android --assetPath assets --iconBackgroundColor '#1F2D5C' --splashBackgroundColor '#F6F3EE'
+        run: npx --yes @capacitor/assets@3 generate --android --assetPath assets --iconBackgroundColor "$(node -p "require('./brand/brand.json').iconBackground || '#FFFFFF'")" --splashBackgroundColor '#FFFFFF'
       - run: npx cap sync android
       - name: Use the fixed signing key
         run: mkdir -p ~/.android && cp keys/debug.keystore ~/.android/debug.keystore
       - name: Build APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
-      - run: mkdir -p out && cp android/app/build/outputs/apk/debug/app-debug.apk out/MHM-Central-Cloud.apk
+      - name: Name the APK
+        run: mkdir -p out && cp android/app/build/outputs/apk/debug/app-debug.apk "out/$(node -p "require('./brand/brand.json').fileName").apk"
       - uses: actions/upload-artifact@v4
         with:
           name: android
-          path: out/MHM-Central-Cloud.apk
+          path: out/*.apk
 
   windows:
     name: Windows EXE
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip app code
+      - name: Unzip app code and apply brand
         shell: bash
-        run: unzip -q -o mhm-central-cloud.zip
+        run: unzip -q -o mhm-central-cloud.zip && node scripts/apply-brand.js
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -95,9 +96,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: |
-            dist/MHM-Central-Cloud-Setup.exe
-            dist/MHM-Central-Cloud-Portable.exe
+          path: dist/*.exe
 
   release:
     name: Publish files
@@ -111,15 +110,16 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: files
-      - name: Read version
+      - name: Read name and version
         id: v
-        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "name=$(node -p "require('./brand/brand.json').appName")" >> "$GITHUB_OUTPUT"
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}-build${{ github.run_number }}
-          name: MHM Central Cloud v${{ steps.v.outputs.version }} (build ${{ github.run_number }})
+          name: ${{ steps.v.outputs.name }} v${{ steps.v.outputs.version }} (build ${{ github.run_number }})
           make_latest: true
           files: |
-            files/android/MHM-Central-Cloud.apk
-            files/windows/MHM-Central-Cloud-Setup.exe
-            files/windows/MHM-Central-Cloud-Portable.exe
+            files/android/*.apk
+            files/windows/*.exe
