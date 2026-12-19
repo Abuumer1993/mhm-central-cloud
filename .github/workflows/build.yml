@@ -103,7 +103,7 @@ jobs:
           $name = node -p "require('./brand/brand.json').fileName"
           $log = npm install --no-save --no-audit --no-fund electron@22.3.27 2>&1 | Out-String
           if ($LASTEXITCODE -ne 0) { ($log -split "`n" | Select-Object -Last 12) | ForEach-Object { Write-Output "::error title=Win7 npm::$_" }; exit 1 }
-          $log = npx electron-builder --win nsis --ia32 -c.directories.output=dist7 "-c.nsis.artifactName=$name-Win7-Setup.exe" --publish never 2>&1 | Out-String
+          $log = npx electron-builder --win nsis --ia32 "--config.directories.output=dist7" "--config.nsis.artifactName=$name-Win7-Setup.exe" --publish never 2>&1 | Out-String
           if ($LASTEXITCODE -ne 0) { ($log -split "`n" | Select-Object -Last 15) | ForEach-Object { Write-Output "::error title=Win7 build::$_" }; exit 1 }
           Get-ChildItem dist7 | ForEach-Object { Write-Output "::notice title=Win7 file::$($_.Name)" }
           Copy-Item dist7/*-Win7-Setup.exe dist/
