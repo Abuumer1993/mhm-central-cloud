@@ -80,15 +80,19 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip app code and apply brand
-        shell: bash
-        run: unzip -q -o mhm-central-cloud.zip && node scripts/apply-brand.js
+      - name: Unzip app code
+        shell: pwsh
+        run: Expand-Archive -Path mhm-central-cloud.zip -DestinationPath . -Force
+      - name: Apply brand
+        run: node scripts/apply-brand.js
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       - name: Download Urdu font
-        shell: bash
-        run: mkdir -p www/fonts && (curl -fsSL -o www/fonts/NotoNastaliqUrdu.ttf "$FONT_URL" || rm -f www/fonts/NotoNastaliqUrdu.ttf)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path www/fonts | Out-Null
+          try { Invoke-WebRequest -Uri $env:FONT_URL -OutFile www/fonts/NotoNastaliqUrdu.ttf } catch { Remove-Item -ErrorAction SilentlyContinue www/fonts/NotoNastaliqUrdu.ttf }
       - run: npm install --no-audit --no-fund
       - run: npm run dist:win
         env:
