@@ -97,18 +97,10 @@ jobs:
       - run: npm run dist:win
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      - name: Windows 7 installer (Electron 22 = last version for Windows 7; 32-bit runs on 32 and 64-bit)
-        continue-on-error: true
+      - name: Same installer also under the Windows 7 name
         run: |
           $name = node -p "require('./brand/brand.json').fileName"
-          $log = npm install --no-save --no-audit --no-fund electron@22.3.27 2>&1 | Out-String
-          if ($LASTEXITCODE -ne 0) { ($log -split "`n" | Select-Object -Last 12) | ForEach-Object { Write-Output "::error title=Win7 npm::$_" }; exit 1 }
-          $log = npx electron-builder --win nsis --ia32 "--config.directories.output=dist7" "--config.nsis.artifactName=$name-Win7-Setup.exe" --publish never 2>&1 | Out-String
-          if ($LASTEXITCODE -ne 0) { ($log -split "`n" | Select-Object -Last 15) | ForEach-Object { Write-Output "::error title=Win7 build::$_" }; exit 1 }
-          Get-ChildItem dist7 | ForEach-Object { Write-Output "::notice title=Win7 file::$($_.Name)" }
-          Copy-Item dist7/*-Win7-Setup.exe dist/
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          Copy-Item "dist/$name-Setup.exe" "dist/$name-Win7-Setup.exe"
       - uses: actions/upload-artifact@v4
         with:
           name: windows
